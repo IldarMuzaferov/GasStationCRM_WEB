@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Заказ #{{ order.id }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="m-0">Заказ #{{ order.id }}</h2>
+  <a class="btn btn-link" href="{% url 'orders_list' %}"><i class="bi bi-arrow-left"></i> К списку</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-8">
+    <div class="metric-card">
+      <h5 class="mb-3">Позиции</h5>
+      <table class="table table-clean mb-0">
+        <thead><tr><th>Вид работ</th><th class="text-end">Кол-во</th><th class="text-end">Цена</th><th class="text-end">Сумма</th></tr></thead>
+        <tbody>
+        {% for it in items %}
+          <tr>
+            <td>{{ it.work_type.title }}</td>
+            <td class="text-end">{{ it.quantity }}</td>
+            <td class="text-end">{{ it.unit_price }} ₽</td>
+            <td class="text-end fw-bold">{{ it.line_total }} ₽</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="text-muted">Позиций нет.</td></tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr><th colspan="3" class="text-end">Итого</th><th class="text-end">{{ order.total_amount }} ₽</th></tr>
+        </tfoot>
+      </table>
+    </div>
+
+    {% if storage %}
+    <div class="metric-card mt-3">
+      <h5 class="mb-3">Хранение шин</h5>
+      <table class="table table-sm table-clean mb-0">
+        <thead><tr><th>Кол-во</th><th>Место</th></tr></thead>
+        <tbody>
+        {% for s in storage %}
+          <tr><td>{{ s.tire_count }}</td><td>{{ s.location }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {% if order.comment %}
+      <div class="alert alert-light border mt-3"><strong>Комментарий:</strong><br>{{ order.comment|linebreaks }}</div>
+    {% endif %}
+  </div>
+
+  <div class="col-md-4">
+    <div class="metric-card">
+      <h6 class="text-muted mb-2">Клиент</h6>
+      <div><a href="{% url 'client_detail' order.client.id %}">{{ order.client.name }}</a></div>
+      <div class="text-muted small">{{ order.client.phone }}</div>
+      <div class="text-muted small">{{ order.client.car_number }} · {{ order.client.car_model }}</div>
+      <hr>
+      <h6 class="text-muted mb-2">Шиномонтаж</h6>
+      <div>{{ order.tire_service.name }}</div>
+      <div class="text-muted small">{{ order.tire_service.azs.name }} · {{ order.tire_service.azs.city }}</div>
+      <hr>
+      <h6 class="text-muted mb-2">Исполнитель</h6>
+      <div>{{ order.assignee.name|default:"Не назначен" }}</div>
+      <hr>
+      <div class="d-flex gap-2 mb-2">
+        {% if order.status == 'новый' %}<span class="badge bg-primary">{{ order.get_status_display }}</span>
+        {% elif order.status == 'в_работе' %}<span class="badge bg-warning text-dark">{{ order.get_status_display }}</span>
+        {% elif order.status == 'выполнен' %}<span class="badge bg-success">{{ order.get_status_display }}</span>
+        {% else %}<span class="badge bg-secondary">{{ order.get_status_display }}</span>{% endif %}
+      </div>
+      <div class="small text-muted">Создан: {{ order.created_at|date:"d.m.Y H:i" }}</div>
+      {% if order.finished_at %}<div class="small text-muted">Завершён: {{ order.finished_at|date:"d.m.Y H:i" }}</div>{% endif %}
+
+      {% if can_change_status %}
+        <hr>
+        <h6 class="text-muted mb-2">Сменить статус</h6>
+        <form method="post" action="{% url 'order_set_status' order.id %}">
+          {% csrf_token %}
+          {% for field in status_form %}
+            <div class="mb-2">
+              <label class="form-label small">{{ field.label }}</label>
+              {{ field }}
+            </div>
+          {% endfor %}
+          <button class="btn btn-sm btn-primary w-100">Применить</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

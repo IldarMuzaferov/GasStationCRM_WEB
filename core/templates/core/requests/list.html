@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Заявки — CRM АЗС{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="m-0">Заявки</h2>
+  <a class="btn btn-primary" href="{% url 'request_create' %}"><i class="bi bi-plus-circle"></i> Новая заявка</a>
+</div>
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-3">
+    <select class="form-select" name="status">
+      <option value="">Любой статус</option>
+      {% for v, label in statuses %}
+        <option value="{{ v }}" {% if filters.status == v %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3">
+    <select class="form-select" name="priority">
+      <option value="">Любой приоритет</option>
+      {% for v, label in priorities %}
+        <option value="{{ v }}" {% if filters.priority == v %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3">
+    <select class="form-select" name="azs">
+      <option value="">Все АЗС</option>
+      {% for a in azs_list %}
+        <option value="{{ a.id }}" {% if filters.azs == a.id|stringformat:"s" %}selected{% endif %}>{{ a.name }} ({{ a.city }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3 d-grid">
+    <button class="btn btn-outline-secondary">Применить фильтры</button>
+  </div>
+</form>
+
+<div class="metric-card p-0">
+  <table class="table table-clean mb-0 align-middle">
+    <thead>
+      <tr>
+        <th>#</th><th>Тип</th><th>Описание</th><th>Приоритет</th>
+        <th>Заявитель</th><th>Исполнитель</th><th>Статус</th><th>Дата</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in requests %}
+      <tr>
+        <td><a href="{% url 'request_detail' r.id %}">#{{ r.id }}</a></td>
+        <td><span class="badge bg-light text-dark border">{{ r.get_type_display }}</span></td>
+        <td>{{ r.description|truncatechars:60 }}</td>
+        <td>
+          {% if r.priority == 'критический' %}<span class="badge bg-danger">Критический</span>
+          {% elif r.priority == 'высокий' %}<span class="badge bg-warning text-dark">Высокий</span>
+          {% elif r.priority == 'средний' %}<span class="badge bg-info text-dark">Средний</span>
+          {% else %}<span class="badge bg-secondary">{{ r.get_priority_display }}</span>{% endif %}
+        </td>
+        <td class="text-muted">{{ r.requester.name }}<br><small>{{ r.requester.azs.name }}</small></td>
+        <td class="text-muted">{{ r.assignee.name|default:"—" }}</td>
+        <td>
+          {% if r.status == 'новая' %}<span class="badge bg-primary">{{ r.get_status_display }}</span>
+          {% elif r.status == 'в_работе' %}<span class="badge bg-warning text-dark">{{ r.get_status_display }}</span>
+          {% elif r.status == 'выполнена' %}<span class="badge bg-success">{{ r.get_status_display }}</span>
+          {% elif r.status == 'отклонена' %}<span class="badge bg-danger">{{ r.get_status_display }}</span>
+          {% else %}<span class="badge bg-secondary">{{ r.get_status_display }}</span>{% endif %}
+        </td>
+        <td class="text-muted">{{ r.created_at|date:"d.m.Y H:i" }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="8" class="text-muted text-center py-4">Нет заявок по выбранным фильтрам.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

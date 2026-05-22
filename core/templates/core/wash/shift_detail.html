@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Смена #{{ shift.id }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="m-0">Смена #{{ shift.id }} <small class="text-muted">{{ shift.azs.name }}</small></h2>
+  <a class="btn btn-link" href="{% url 'wash_dashboard' %}"><i class="bi bi-arrow-left"></i> К списку</a>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="metric-card"><div class="metric-label">Оператор</div><div class="fw-bold">{{ shift.employee.name }}</div></div></div>
+  <div class="col-md-3"><div class="metric-card"><div class="metric-label">Статус</div>
+    {% if shift.status == 'открыта' %}<span class="badge bg-success">Открыта</span>{% else %}<span class="badge bg-secondary">Закрыта</span>{% endif %}
+  </div></div>
+  <div class="col-md-3"><div class="metric-card"><div class="metric-label">Открыта</div><div>{{ shift.opened_at|date:"d.m.Y H:i" }}</div></div></div>
+  <div class="col-md-3"><div class="metric-card"><div class="metric-label">Закрыта</div><div>{{ shift.closed_at|date:"d.m.Y H:i"|default:"—" }}</div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="metric-card"><div class="metric-label">Программ</div><div class="metric-value">{{ totals.programs_total }} ₽</div></div></div>
+  <div class="col-md-3"><div class="metric-card"><div class="metric-label">Платежи всего</div><div class="metric-value">{{ totals.payments_total }} ₽</div></div></div>
+  <div class="col-md-3"><div class="metric-card"><div class="metric-label">Наличными</div><div class="metric-value">{{ totals.cash }} ₽</div></div></div>
+  <div class="col-md-3"><div class="metric-card"><div class="metric-label">Картой</div><div class="metric-value">{{ totals.card }} ₽</div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="metric-card">
+      <h5 class="mb-3">Программы</h5>
+      <table class="table table-clean mb-3"><thead><tr><th>Программа</th><th>Старт</th><th>Финиш</th><th class="text-end">Сумма</th></tr></thead>
+        <tbody>
+        {% for p in programs %}
+          <tr><td>{{ p.get_program_name_display }}</td><td class="text-muted">{{ p.started_at|date:"H:i" }}</td><td class="text-muted">{{ p.finished_at|date:"H:i"|default:"—" }}</td><td class="text-end">{{ p.amount }} ₽</td></tr>
+        {% empty %}
+          <tr><td colspan="4" class="text-muted">Программ нет.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% if shift.status == 'открыта' and is_owner_of_shift %}
+        <form method="post" class="row g-2 align-items-end">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add_program">
+          <div class="col-5"><label class="form-label small">Программа</label>{{ program_form.program_name }}</div>
+          <div class="col-4"><label class="form-label small">Сумма</label>{{ program_form.amount }}</div>
+          <div class="col-3 d-grid"><button class="btn btn-primary"><i class="bi bi-plus"></i> Добавить</button></div>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="metric-card">
+      <h5 class="mb-3">Платежи</h5>
+      <table class="table table-clean mb-3"><thead><tr><th>Способ</th><th>Время</th><th class="text-end">Сумма</th></tr></thead>
+        <tbody>
+        {% for p in payments %}
+          <tr><td>{{ p.get_payment_type_display }}</td><td class="text-muted">{{ p.paid_at|date:"H:i" }}</td><td class="text-end">{{ p.amount }} ₽</td></tr>
+        {% empty %}
+          <tr><td colspan="3" class="text-muted">Платежей нет.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% if shift.status == 'открыта' and is_owner_of_shift %}
+        <form method="post" class="row g-2 align-items-end">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add_payment">
+          <div class="col-5"><label class="form-label small">Способ</label>{{ payment_form.payment_type }}</div>
+          <div class="col-4"><label class="form-label small">Сумма</label>{{ payment_form.amount }}</div>
+          <div class="col-3 d-grid"><button class="btn btn-primary"><i class="bi bi-plus"></i> Принять</button></div>
+        </form>
+      {% endif %}
+    </div>
+
+    {% if shift.status == 'открыта' and is_owner_of_shift %}
+      <form method="post" action="{% url 'wash_shift_close' shift.id %}" class="mt-3">
+        {% csrf_token %}
+        <button class="btn btn-warning w-100"><i class="bi bi-stop-circle"></i> Закрыть смену</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

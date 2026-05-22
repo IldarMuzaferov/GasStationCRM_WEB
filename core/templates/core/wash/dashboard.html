@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Автомойка{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="m-0">Автомойка</h2>
+  <a class="btn btn-primary" href="{% url 'wash_shift_open' %}"><i class="bi bi-play-circle"></i> Открыть смену</a>
+</div>
+
+<div class="metric-card">
+  <h5 class="mb-3">Открытые смены</h5>
+  {% if open_shifts %}
+    <table class="table table-clean mb-0">
+      <thead><tr><th>#</th><th>АЗС</th><th>Оператор</th><th>Открыта</th><th></th></tr></thead>
+      <tbody>
+      {% for s in open_shifts %}
+        <tr>
+          <td>#{{ s.id }}</td>
+          <td>{{ s.azs.name }}</td>
+          <td>{{ s.employee.name }}</td>
+          <td class="text-muted">{{ s.opened_at|date:"d.m.Y H:i" }}</td>
+          <td><a class="btn btn-sm btn-outline-primary" href="{% url 'wash_shift_detail' s.id %}">Открыть</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="text-muted">Открытых смен нет.</div>
+  {% endif %}
+</div>
+
+<div class="metric-card mt-3">
+  <h5 class="mb-3">Последние закрытые смены</h5>
+  {% if recent_shifts %}
+    <table class="table table-clean mb-0">
+      <thead><tr><th>#</th><th>АЗС</th><th>Оператор</th><th>Открыта</th><th>Закрыта</th></tr></thead>
+      <tbody>
+      {% for s in recent_shifts %}
+        <tr>
+          <td><a href="{% url 'wash_shift_detail' s.id %}">#{{ s.id }}</a></td>
+          <td>{{ s.azs.name }}</td>
+          <td>{{ s.employee.name }}</td>
+          <td class="text-muted">{{ s.opened_at|date:"d.m.Y H:i" }}</td>
+          <td class="text-muted">{{ s.closed_at|date:"d.m.Y H:i" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="text-muted">История пуста.</div>
+  {% endif %}
+</div>
+{% endblock %}

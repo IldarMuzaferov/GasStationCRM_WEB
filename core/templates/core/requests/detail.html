@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Заявка #{{ req.id }} — CRM АЗС{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="m-0">Заявка #{{ req.id }}</h2>
+  <a class="btn btn-link" href="{% url 'requests_list' %}"><i class="bi bi-arrow-left"></i> К списку</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-8">
+    <div class="metric-card">
+      <div class="d-flex gap-2 mb-3">
+        <span class="badge bg-primary">{{ req.get_type_display }}</span>
+        <span class="badge bg-light text-dark border">Приоритет: {{ req.get_priority_display }}</span>
+        {% if req.status == 'новая' %}<span class="badge bg-primary">{{ req.get_status_display }}</span>
+        {% elif req.status == 'в_работе' %}<span class="badge bg-warning text-dark">{{ req.get_status_display }}</span>
+        {% elif req.status == 'выполнена' %}<span class="badge bg-success">{{ req.get_status_display }}</span>
+        {% else %}<span class="badge bg-secondary">{{ req.get_status_display }}</span>{% endif %}
+      </div>
+      <p class="mb-3">{{ req.description|linebreaks }}</p>
+      {% if req.assignee_comment %}
+        <div class="alert alert-light border">
+          <strong>Комментарий исполнителя:</strong><br>{{ req.assignee_comment|linebreaks }}
+        </div>
+      {% endif %}
+
+      <div class="d-flex gap-2">
+        {% if can_take %}
+          <form method="post" action="{% url 'request_take' req.id %}">{% csrf_token %}
+            <button class="btn btn-primary"><i class="bi bi-play-circle"></i> Взять в работу</button>
+          </form>
+        {% endif %}
+        {% if can_finish %}
+          <a class="btn btn-success" href="{% url 'request_finish' req.id %}"><i class="bi bi-check-circle"></i> Завершить</a>
+        {% endif %}
+        {% if can_writeoff %}
+          <a class="btn btn-outline-warning" href="{% url 'request_writeoff' req.id %}"><i class="bi bi-box-arrow-up"></i> Списать расходник</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="metric-card mt-3">
+      <h5 class="mb-3">История статусов</h5>
+      {% if history %}
+        <ul class="list-unstyled m-0">
+          {% for h in history %}
+            <li class="d-flex justify-content-between border-bottom py-2">
+              <span>{{ h.status_before|default:"—" }} → <strong>{{ h.get_status_after_display }}</strong></span>
+              <span class="text-muted small">{{ h.changed_at|date:"d.m.Y H:i" }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="text-muted">Истории нет.</div>
+      {% endif %}
+    </div>
+
+    <div class="metric-card mt-3">
+      <h5 class="mb-3">Списанные расходники</h5>
+      {% if write_offs %}
+        <table class="table table-sm table-clean mb-0">
+          <thead><tr><th>Расходник</th><th class="text-end">Кол-во</th><th>Дата</th></tr></thead>
+          <tbody>
+          {% for w in write_offs %}
+            <tr>
+              <td>{{ w.consumable.title }}</td>
+              <td class="text-end">{{ w.quantity }} {{ w.consumable.unit }}</td>
+              <td class="text-muted">{{ w.occurred_at|date:"d.m.Y H:i" }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="text-muted">Списаний нет.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="metric-card">
+      <h6 class="text-muted mb-2">Заявитель</h6>
+      <div>{{ req.requester.name }}</div>
+      <div class="text-muted small">{{ req.requester.get_role_display }}</div>
+      <div class="text-muted small">{{ req.requester.azs.name }} · {{ req.requester.azs.city }}</div>
+      <hr>
+      <h6 class="text-muted mb-2">Исполнитель</h6>
+      <div>{{ req.assignee.name|default:"Не назначен" }}</div>
+      {% if req.assignee %}<div class="text-muted small">{{ req.assignee.get_role_display }}</div>{% endif %}
+      <hr>
+      <h6 class="text-muted mb-2">Сроки</h6>
+      <div class="small">Создана: {{ req.created_at|date:"d.m.Y H:i" }}</div>
+      {% if req.deadline %}<div class="small">Срок: {{ req.deadline|date:"d.m.Y H:i" }}</div>{% endif %}
+      {% if req.started_at %}<div class="small">Начата: {{ req.started_at|date:"d.m.Y H:i" }}</div>{% endif %}
+      {% if req.finished_at %}<div class="small">Завершена: {{ req.finished_at|date:"d.m.Y H:i" }}</div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

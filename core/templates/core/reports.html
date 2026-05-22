@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Отчёты{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="m-0">Отчёты и аналитика</h2>
+  <form class="d-flex gap-2" method="get">
+    <select class="form-select" name="period" onchange="this.form.submit()">
+      <option value="7" {% if days == 7 %}selected{% endif %}>За 7 дней</option>
+      <option value="30" {% if days == 30 %}selected{% endif %}>За 30 дней</option>
+      <option value="90" {% if days == 90 %}selected{% endif %}>За 90 дней</option>
+      <option value="365" {% if days == 365 %}selected{% endif %}>За год</option>
+    </select>
+  </form>
+</div>
+<p class="text-muted">Период с {{ since|date:"d.m.Y" }} по сегодня.</p>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="metric-card">
+      <h5 class="mb-3">Выручка по АЗС (закрытые заказы)</h5>
+      <table class="table table-clean mb-0">
+        <thead><tr><th>АЗС</th><th class="text-end">Заказов</th><th class="text-end">Выручка</th></tr></thead>
+        <tbody>
+        {% for r in revenue_by_azs %}
+          <tr><td>{{ r.tire_service__azs__name|default:"—" }}</td><td class="text-end">{{ r.orders }}</td><td class="text-end fw-bold">{{ r.revenue }} ₽</td></tr>
+        {% empty %}<tr><td colspan="3" class="text-muted">Нет данных.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="metric-card">
+      <h5 class="mb-3">Рейтинг сотрудников</h5>
+      <table class="table table-clean mb-0">
+        <thead><tr><th>#</th><th>Сотрудник</th><th class="text-end">Заказов</th><th class="text-end">Выручка</th></tr></thead>
+        <tbody>
+        {% for e in employee_rating %}
+          <tr><td>{{ forloop.counter }}</td><td>{{ e.assignee__name }}<br><small class="text-muted">{{ e.assignee__role }}</small></td><td class="text-end">{{ e.orders }}</td><td class="text-end">{{ e.revenue }} ₽</td></tr>
+        {% empty %}<tr><td colspan="4" class="text-muted">Нет данных.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="metric-card">
+      <h5 class="mb-3">Заявки по статусам</h5>
+      <table class="table table-clean mb-0">
+        <thead><tr><th>Статус</th><th class="text-end">Кол-во</th></tr></thead>
+        <tbody>
+        {% for s in request_stats %}
+          <tr><td>{{ s.status }}</td><td class="text-end">{{ s.n }}</td></tr>
+        {% empty %}<tr><td colspan="2" class="text-muted">Нет данных.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="metric-card">
+      <h5 class="mb-3">Топ-10 списанных расходников</h5>
+      <table class="table table-clean mb-0">
+        <thead><tr><th>Расходник</th><th class="text-end">Списано</th></tr></thead>
+        <tbody>
+        {% for c in consumable_top %}
+          <tr><td>{{ c.consumable__title }}</td><td class="text-end">{{ c.qty }} {{ c.consumable__unit }}</td></tr>
+        {% empty %}<tr><td colspan="2" class="text-muted">Нет данных.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="metric-card">
+      <h5 class="mb-3">Выручка автомойки по дням</h5>
+      <table class="table table-clean mb-0">
+        <thead><tr><th>Дата</th><th class="text-end">Сумма</th></tr></thead>
+        <tbody>
+        {% for w in wash_revenue %}
+          <tr><td>{{ w.d|date:"d.m.Y" }}</td><td class="text-end">{{ w.total }} ₽</td></tr>
+        {% empty %}<tr><td colspan="2" class="text-muted">Нет данных.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

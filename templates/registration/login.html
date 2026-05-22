@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Вход — CRM АЗС{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-5 col-lg-4">
+    <div class="metric-card mt-5">
+      <h4 class="mb-3">Вход в CRM</h4>
+      {% if form.errors %}
+        <div class="alert alert-danger">Неверный логин или пароль.</div>
+      {% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label" for="id_username">Логин</label>
+          <input type="text" name="username" id="id_username" class="form-control" autofocus required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="id_password">Пароль</label>
+          <input type="password" name="password" id="id_password" class="form-control" required>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Войти</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}CRM АЗС{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    body { background: #f5f6fa; }
+    .navbar-brand { font-weight: 600; letter-spacing: -0.01em; }
+    .sidebar { min-height: calc(100vh - 56px); background: #fff; border-right: 1px solid #e5e7eb; padding: 1rem 0; }
+    .sidebar .nav-link { color: #374151; padding: .5rem 1rem; border-radius: 0; }
+    .sidebar .nav-link:hover { background: #f3f4f6; }
+    .sidebar .nav-link.active { background: #eef2ff; color: #4338ca; font-weight: 500; }
+    .sidebar .nav-section { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: #6b7280; padding: 1rem 1rem .25rem; }
+    .metric-card { background: #fff; border-radius: .75rem; border: 1px solid #e5e7eb; padding: 1.25rem; }
+    .metric-card .metric-value { font-size: 1.75rem; font-weight: 600; line-height: 1.1; }
+    .metric-card .metric-label { color: #6b7280; font-size: .875rem; }
+    .badge-status { padding: .35em .65em; font-weight: 500; }
+    main.content { padding: 1.5rem 2rem; }
+    table.table-clean th { font-weight: 500; color: #374151; background: #f9fafb; border-bottom: 1px solid #e5e7eb; }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+<nav class="navbar navbar-dark bg-dark px-3">
+  <a class="navbar-brand" href="{% url 'dashboard' %}">⛽ CRM АЗС «Север»</a>
+  <div class="d-flex align-items-center gap-3">
+    {% if user.is_authenticated %}
+      <span class="text-light small">
+        {{ user.username }}
+        {% if user_role %}
+          · <span class="text-info">{{ user_role }}</span>
+        {% endif %}
+        {% if user_azs %}
+          · {{ user_azs.name }}
+        {% endif %}
+      </span>
+      <a class="btn btn-outline-light btn-sm" href="{% url 'admin:index' %}">Админка</a>
+      <form method="post" action="{% url 'logout' %}" class="m-0">
+        {% csrf_token %}
+        <button class="btn btn-outline-light btn-sm">Выйти</button>
+      </form>
+    {% else %}
+      <a class="btn btn-outline-light btn-sm" href="{% url 'login' %}">Войти</a>
+    {% endif %}
+  </div>
+</nav>
+
+<div class="container-fluid">
+  <div class="row g-0">
+    {% if user.is_authenticated %}
+    <aside class="col-md-2 sidebar d-none d-md-block">
+  {% with current_url=request.resolver_match.url_name %}
+
+  <div class="nav-section">Основное</div>
+
+  <a class="nav-link {% if current_url == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
+    <i class="bi bi-speedometer2"></i> Сводка
+  </a>
+
+  <a class="nav-link {% if 'requests' in current_url %}active{% endif %}" href="{% url 'requests_list' %}">
+    <i class="bi bi-card-list"></i> Заявки
+  </a>
+
+  <a class="nav-link {% if 'orders' in current_url %}active{% endif %}" href="{% url 'orders_list' %}">
+    <i class="bi bi-receipt"></i> Заказы шиномонтажа
+  </a>
+
+  {% if user.is_superuser or user_role == 'менеджер' or user_role == 'оператор_автомойки' %}
+    <a class="nav-link {% if 'wash' in current_url %}active{% endif %}" href="{% url 'wash_dashboard' %}">
+      <i class="bi bi-droplet"></i> Автомойка
+    </a>
+  {% endif %}
+
+  {% if user.is_superuser or user_role == 'менеджер' or user_role == 'кладовщик' %}
+    <a class="nav-link {% if 'warehouse' in current_url %}active{% endif %}" href="{% url 'warehouse_dashboard' %}">
+      <i class="bi bi-box-seam"></i> Склад
+    </a>
+  {% endif %}
+
+  {% if user.is_superuser or user_role == 'менеджер' %}
+    <a class="nav-link {% if 'clients' in current_url %}active{% endif %}" href="{% url 'clients_search' %}">
+      <i class="bi bi-people"></i> Клиенты
+    </a>
+
+    <div class="nav-section">Управление</div>
+
+    <a class="nav-link {% if current_url == 'reports' %}active{% endif %}" href="{% url 'reports' %}">
+      <i class="bi bi-graph-up"></i> Отчёты
+    </a>
+  {% endif %}
+
+  {% endwith %}
+</aside>
+    {% endif %}
+
+    <main class="{% if user.is_authenticated %}col-md-10{% else %}col-12{% endif %} content">
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% block extra_body %}{% endblock %}
+</body>
+</html>

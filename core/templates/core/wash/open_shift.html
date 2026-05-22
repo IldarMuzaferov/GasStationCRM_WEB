@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Открытие смены{% endblock %}
+{% block content %}
+<h2>Открытие смены автомойки</h2>
+<div class="metric-card">
+  <form method="post">
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="mb-3">
+        <label class="form-label">{{ field.label }}</label>
+        {{ field }}
+      </div>
+    {% endfor %}
+    <button class="btn btn-primary"><i class="bi bi-play-circle"></i> Открыть смену</button>
+    <a class="btn btn-outline-secondary" href="{% url 'wash_dashboard' %}">Отмена</a>
+  </form>
+</div>
+{% endblock %}

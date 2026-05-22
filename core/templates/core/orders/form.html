@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Новый заказ{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="m-0">Новый заказ шиномонтажа</h2>
+  <a class="btn btn-link" href="{% url 'orders_list' %}"><i class="bi bi-arrow-left"></i> К списку</a>
+</div>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  <div class="row g-3">
+    <div class="col-md-5">
+      <div class="metric-card">
+        <h5 class="mb-3">Реквизиты заказа</h5>
+        {% for field in form %}
+          <div class="mb-3">
+            <label class="form-label">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+            {{ field }}
+            {% if field.errors %}<div class="text-danger small">{{ field.errors|join:"; " }}</div>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="col-md-7">
+      <div class="metric-card">
+        <h5 class="mb-3">Позиции <small class="text-muted">(минимум 1)</small></h5>
+        {{ formset.management_form }}
+        {% if formset.non_form_errors %}
+          <div class="alert alert-danger">{{ formset.non_form_errors|join:"; " }}</div>
+        {% endif %}
+        <table class="table table-clean">
+          <thead><tr><th>Вид работ</th><th>Кол-во</th><th>Цена за ед.</th><th>×</th></tr></thead>
+          <tbody>
+          {% for f in formset %}
+            <tr>
+              <td>{{ f.work_type }}{% if f.work_type.errors %}<div class="text-danger small">{{ f.work_type.errors|join:"; " }}</div>{% endif %}</td>
+              <td>{{ f.quantity }}{% if f.quantity.errors %}<div class="text-danger small">{{ f.quantity.errors|join:"; " }}</div>{% endif %}</td>
+              <td>{{ f.unit_price }}{% if f.unit_price.errors %}<div class="text-danger small">{{ f.unit_price.errors|join:"; " }}</div>{% endif %}</td>
+              <td class="text-center">{{ f.DELETE }}{{ f.id }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        <small class="text-muted">Сумма каждой позиции и итог пересчитаются автоматически при сохранении.</small>
+      </div>
+      <button class="btn btn-primary mt-3"><i class="bi bi-save"></i> Создать заказ</button>
+    </div>
+  </div>
+</form>
+
+<script>
+// Автоподстановка цены вида работ
+document.addEventListener('DOMContentLoaded', () => {
+  const prices = {};
+  {% for w in formset.0.fields.work_type.queryset %}
+    prices[{{ w.id }}] = {{ w.base_price }};
+  {% endfor %}
+  document.querySelectorAll('select[name$="work_type"]').forEach(sel => {
+    sel.addEventListener('change', () => {
+      const row = sel.closest('tr');
+      const priceInput = row.querySelector('input[name$="unit_price"]');
+      if (priceInput && !priceInput.value) {
+        priceInput.value = prices[sel.value] || '';
+      }
+    });
+  });
+});
+</script>
+{% endblock %}
